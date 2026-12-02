@@ -1,3 +1,5 @@
+
+const API_BASE = 'https://z-vault-app-1.onrender.com';
 const G={Photos:['🖼️','image/*'],Videos:['🎬','video/*'],Audio:['🎵','audio/*'],Documents:['📄','.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv'],Others:['📦','*/*']};
 const TH={Sky:['#4a7bd8','#1d2f6f'],Night:['#2b3f7a','#0b1229'],Sunset:['#f08a5d','#6a2c70'],Forest:['#3fa37a','#124b3a']};
 const $=id=>document.getElementById(id);let S={},mode='c',cur='',C=null;
