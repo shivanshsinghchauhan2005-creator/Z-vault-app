@@ -204,7 +204,32 @@ $('b3').onclick=async()=>{
   }
 };
 $('b4').onclick=()=>{S.perm=1;save();home()};
-$('b5').onclick=async()=>{if(await hash('vault'+$('lp').value)!==S.vh)return $('e5').textContent='Wrong privacy password.';$('lp').value='';$('e5').textContent='';home()};
+$('b5').onclick=async()=>{
+  const password=$('lp').value;
+
+  if(!password){
+    $('e5').textContent='Enter your vault password.';
+    return;
+  }
+
+  try{
+    const data=await api('/vault/unlock',{
+      method:'POST',
+      body:JSON.stringify({password})
+    },S.token);
+
+    S.vaultToken=data.vaultToken;
+    save();
+
+    $('lp').value='';
+    $('e5').textContent='';
+
+    home();
+
+  }catch(e){
+    $('e5').textContent=e.message;
+  }
+};
 $('alt').onclick=$('alt2').onclick=()=>{$('vt').textContent='Set new password';askCode(()=>show('vault'))};
 $('m1').onclick=()=>{show('chpw')};$('m2').onclick=()=>{$('ed1').textContent=S.email;$('ed2').value=S.name;show('edit')};$('m3').onclick=route;$('mn').onclick=()=>$('mnu').classList.remove('hide');
 $('b7').onclick=async()=>{if(await hash('vault'+$('o1').value)!==S.vh)return $('e7').textContent='Old password is wrong.';const h=await newPw($('o2').value,$('o3').value,$('e7'));if(!h)return;S.vh=h;save();['o1','o2','o3'].forEach(i=>$(i).value='');toast('Password changed');home()};
