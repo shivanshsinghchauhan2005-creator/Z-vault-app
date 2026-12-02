@@ -40,16 +40,113 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>home());
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.sheet').classList.add('hide'));
 function route(){if(S.vh&&S.perm){$('lw').textContent='Welcome back, '+S.name;show('lock')}else if(S.vh)show('perm');else if(S.name)show('vault');else if(S.eh)show('profile');else show('auth')}
 // verification code (demo shows the code on screen; the real backend emails it to the Gmail ID)
-function askCode(next){C={code:String(100000+Math.floor(Math.random()*900000)),next};$('cs').textContent='Sent to '+S.email;$('demo').textContent='Demo only: your code is '+C.code+'. The real app emails it.';$('cd').value='';$('e6').textContent='';show('code')}
-$('b6').onclick=()=>{if($('cd').value.trim()!==C.code)return $('e6').textContent='Wrong code. Try again.';C.next()};$('rs').onclick=()=>{askCode(C.next);toast('New code sent')};
-$('tc').onclick=()=>{mode='c';$('tc').className='on';$('tl').className='';$('b1').textContent='Continue'};
-$('tl').onclick=()=>{mode='l';$('tl').className='on';$('tc').className='';$('b1').textContent='Log in'};
-$('b1').onclick=async()=>{const e=$('em').value.trim().toLowerCase(),p=$('pw').value;
- if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(e))return $('e1').textContent='Enter a valid Gmail ID (name@gmail.com).';
- if(p.length<8)return $('e1').textContent='Password needs at least 8 characters.';
- const h=await hash(e+p);$('e1').textContent='';
- if(mode==='c'){S={eh:h,email:e,name:'',vh:'',perm:0,files:[],theme:S.theme};save();askCode(()=>show('profile'))}
- else{if(S.eh!==h)return $('e1').textContent='Email or password is wrong.';route()}};
+
+function askCode(next,email=S.email){
+  C={email,next};
+  $('cs').textContent='Code sent to '+email;
+  $('demo').textContent='Check your Gmail inbox. Your code expires in 10 minutes.';
+  $('cd').value='';
+  $('e6').textContent='';
+  show('code');
+}
+
+$('b6').onclick=async()=>{
+  try{
+    const data=await api('/auth/verify',{
+      method:'POST',
+      body:JSON.stringify({
+        email:C.email,
+        code:$('cd').value.trim()
+      })
+    });
+
+    S.token=data.token;
+    S.email=C.email;
+    save();
+    C.next();
+
+  }catch(e){
+    $('e6').textContent=e.message;
+  }
+};
+
+$('rs').onclick=()=>{
+  toast('Please register again if your code expires. Resend will be added later.');
+};
+
+$('tc').onclick=()=>{
+  mode='c';
+  $('tc').className='on';
+  $('tl').className='';
+  $('b1').textContent='Continue';
+};
+
+$('tl').onclick=()=>{
+  mode='l';
+  $('tl').className='on';
+  $('tc').className='';
+  $('b1').textContent='Log in';
+};
+
+$('b1').onclick=async()=>{
+  const e=$('em').value.trim().toLowerCase();
+  const p=$('pw').value;
+
+  $('e1').textContent='';
+
+  if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(e)){
+    $('e1').textContent='Enter a valid Gmail ID.';
+    return;
+  }
+
+  if(p.length<8){
+    $('e1').textContent='Password needs at least 8 characters.';
+    return;
+  }
+
+  try{
+    if(mode==='c'){
+
+      await api('/auth/register',{
+        method:'POST',
+        body:JSON.stringify({
+          email:e,
+          password:p
+        })
+      });
+
+      S.email=e;
+      save();
+      askCode(()=>show('profile'),e);
+
+    }else{
+
+      const data=await api('/auth/login',{
+        method:'POST',
+        body:JSON.stringify({
+          email:e,
+          password:p
+        })
+      });
+
+      S.token=data.token;
+      S.email=e;
+      S.name=data.name||'';
+      S.hasVault=data.hasVault;
+      save();
+
+      if(data.hasVault){
+        $('lw').textContent='Welcome back, '+S.name;
+        show('lock');
+      }else{
+        show('vault');
+      }
+    }
+
+  }catch(err){
+    $('e1').textContent=err.message;
+  }
+};
 $('b2').onclick=()=>{const n=$('nm').value.trim();if(!n)return $('e2').textContent='Please enter your name.';S.name=n;save();show('vault')};
 async function newPw(a,b,err){if(a.length<8){err.textContent='Use at least 8 characters.';return}if(a!==b){err.textContent='Passwords do not match.';return}err.textContent='';return hash('vault'+a)}
 $('b3').onclick=async()=>{const h=await newPw($('v1').value,$('v2').value,$('e3'));if(!h)return;S.vh=h;save();$('v1').value=$('v2').value='';S.perm?(toast('New password set'),home()):show('perm')};
