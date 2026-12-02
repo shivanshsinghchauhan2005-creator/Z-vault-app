@@ -169,8 +169,40 @@ $('b2').onclick=async()=>{
     $('e2').textContent=e.message;
   }
 };
-async function newPw(a,b,err){if(a.length<8){err.textContent='Use at least 8 characters.';return}if(a!==b){err.textContent='Passwords do not match.';return}err.textContent='';return hash('vault'+a)}
-$('b3').onclick=async()=>{const h=await newPw($('v1').value,$('v2').value,$('e3'));if(!h)return;S.vh=h;save();$('v1').value=$('v2').value='';S.perm?(toast('New password set'),home()):show('perm')};
+$('b3').onclick=async()=>{
+  const p1=$('v1').value;
+  const p2=$('v2').value;
+
+  if(p1.length<8){
+    $('e3').textContent='Use at least 8 characters.';
+    return;
+  }
+
+  if(p1!==p2){
+    $('e3').textContent='Passwords do not match.';
+    return;
+  }
+
+  $('e3').textContent='';
+
+  try{
+    const data=await api('/vault/set',{
+      method:'POST',
+      body:JSON.stringify({password:p1})
+    },S.token);
+
+    S.vaultToken=data.vaultToken;
+    save();
+
+    $('v1').value='';
+    $('v2').value='';
+
+    show('perm');
+
+  }catch(e){
+    $('e3').textContent=e.message;
+  }
+};
 $('b4').onclick=()=>{S.perm=1;save();home()};
 $('b5').onclick=async()=>{if(await hash('vault'+$('lp').value)!==S.vh)return $('e5').textContent='Wrong privacy password.';$('lp').value='';$('e5').textContent='';home()};
 $('alt').onclick=$('alt2').onclick=()=>{$('vt').textContent='Set new password';askCode(()=>show('vault'))};
