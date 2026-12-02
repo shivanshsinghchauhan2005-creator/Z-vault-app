@@ -32,7 +32,18 @@ function checkCode(email,purpose,code){
   return ok;
 }
 
-const app=express(); app.use(express.json({limit:'50kb'}));
+
+const app=express();
+
+app.use((req,res,next)=>{
+  res.header('Access-Control-Allow-Origin','*');
+  res.header('Access-Control-Allow-Headers','Content-Type, Authorization, x-vault-token');
+  res.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');
+  if(req.method==='OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+app.use(express.json({limit:'50kb'}));
 const limit=rateLimit({windowMs:15*60e3,max:20,standardHeaders:true}); app.use(['/auth','/vault'],limit);
 const A=fn=>(q,s,n)=>Promise.resolve(fn(q,s,n)).catch(e=>{console.error(e);s.status(500).json({error:'Server error'})});
 
