@@ -147,7 +147,28 @@ $('b1').onclick=async()=>{
     $('e1').textContent=err.message;
   }
 };
-$('b2').onclick=()=>{const n=$('nm').value.trim();if(!n)return $('e2').textContent='Please enter your name.';S.name=n;save();show('vault')};
+$('b2').onclick=async()=>{
+  const n=$('nm').value.trim();
+
+  if(!n){
+    $('e2').textContent='Please enter your name.';
+    return;
+  }
+
+  try{
+    await api('/me',{
+      method:'PATCH',
+      body:JSON.stringify({name:n})
+    },S.token);
+
+    S.name=n;
+    save();
+    show('vault');
+
+  }catch(e){
+    $('e2').textContent=e.message;
+  }
+};
 async function newPw(a,b,err){if(a.length<8){err.textContent='Use at least 8 characters.';return}if(a!==b){err.textContent='Passwords do not match.';return}err.textContent='';return hash('vault'+a)}
 $('b3').onclick=async()=>{const h=await newPw($('v1').value,$('v2').value,$('e3'));if(!h)return;S.vh=h;save();$('v1').value=$('v2').value='';S.perm?(toast('New password set'),home()):show('perm')};
 $('b4').onclick=()=>{S.perm=1;save();home()};
