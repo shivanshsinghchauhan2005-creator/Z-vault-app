@@ -248,7 +248,61 @@ document.querySelectorAll('#ch .btn').forEach(b=>b.onclick=()=>{$('choose').clas
 $('add').onclick=()=>$('choose').classList.remove('hide');$('add2').onclick=()=>launch(cur);
 function launch(g){$('pick').accept=G[g][1];$('pick').dataset.g=g;$('pick').click()}   // opens the phone’s files of that type only
 function thumb(f){return new Promise(r=>{try{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,160/Math.max(i.width,i.height));c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.6))};i.onerror=()=>r('');i.src=u}catch(e){r('')}})}
-$('pick').onchange=async e=>{const list=[...e.target.files],g=e.target.dataset.g;e.target.value='';
- for(const f of list)S.files.push({id:Date.now()+Math.random(),n:f.name,s:f.size,g,t:g==='Photos'?await thumb(f):''});
- save();toast(list.length+' file'+(list.length==1?'':'s')+' added to the Safe');!$('group').classList.contains('hide')?open(cur):home()};
-theme(S.theme||'Sky');route();
+$('pick').onchange=async e=>{
+  const list=[...e.target.files];
+  const g=e.target.dataset.g;
+  e.target.value='';
+
+  if(!list.length)return;
+
+  if(!S.vaultToken){
+    $('e5').textContent='Please unlock your vault first.';
+    show('lock');
+    return;
+  }
+
+  try{
+    const form=new FormData();
+
+    list.forEach(f=>{
+      form.append('files',f);
+    });
+
+    const response=await fetch(API_BASE+'/files',{
+      method:'POST',
+      headers:{
+        'x-vault-token':'Bearer '+S.vaultToken
+      },
+      body:form
+    });
+
+    const result=await response.json().catch(()=>({}));
+
+    if(!response.ok){
+      throw new Error(result.error||'File upload failed');
+    }
+
+    const files=await api('/files',{},S.vaultToken,'x-vault-token');
+
+    S.files=files.map(f=>({
+      id:f.id,
+      n:f.name,
+      s:f.size,
+      g:f.grp,
+      t:''
+    }));
+
+    save();
+
+    toast(list.length+' file(s) uploaded successfully');
+
+    if(!$('group').classList.contains('hide')){
+      open(g);
+    }else{
+      home();
+    }
+
+  }catch(err){
+    toast(err.message);
+  }
+};
