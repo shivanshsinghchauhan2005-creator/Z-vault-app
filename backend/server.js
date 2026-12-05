@@ -2,6 +2,25 @@ require('dotenv').config();
 const express=require('express'),Database=require('better-sqlite3'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),
 crypto=require('crypto'),multer=require('multer'),nodemailer=require('nodemailer'),rateLimit=require('express-rate-limit'),fs=require('fs');
 const {JWT_SECRET,FILE_KEY,SMTP_URL,MAIL_FROM,PORT=3000}=process.env;
+const admin = require('firebase-admin');
+
+const {
+  FIREBASE_PROJECT_ID,
+  FIREBASE_CLIENT_EMAIL,
+  FIREBASE_PRIVATE_KEY
+} = process.env;
+
+if (!FIREBASE_PROJECT_ID || !FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) {
+  throw new Error('Firebase Admin credentials are missing');
+}
+
+admin.initializeApp({
+  credential: admin.credential.cert({
+    projectId: FIREBASE_PROJECT_ID,
+    clientEmail: FIREBASE_CLIENT_EMAIL,
+    privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+  })
+});
 if(!JWT_SECRET||!/^[0-9a-f]{64}$/i.test(FILE_KEY||'')) throw new Error('Set JWT_SECRET and a 64-hex FILE_KEY in .env');
 const KEY=Buffer.from(FILE_KEY,'hex'), mailer=SMTP_URL?nodemailer.createTransport(SMTP_URL):null;
 fs.mkdirSync('data/files',{recursive:true});
