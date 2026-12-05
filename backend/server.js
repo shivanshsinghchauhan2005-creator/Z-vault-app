@@ -89,6 +89,59 @@ app.post('/auth/login',A(async(q,s)=>{
   if(!u||!(await bcrypt.compare(String(q.body.password||''),u.pass)))return s.status(401).json({error:'Email or password is wrong'});
   s.json({token:tok(u.id,'login','12h'),name:u.name,hasVault:!!u.vault});
 }));
+
+// ---- Firebase email authentication ----
+app.post('/auth/firebase',A(async(q,s)=>{
+  const idToken=String(q.body.idToken||'');
+
+  if(!idToken){
+    return s.status(400).json({error:'Firebase ID token required'});
+  }
+
+  let decoded;
+
+  try{
+    decoded=await admin.auth().verifyIdToken(idToken);
+  }catch(e){
+    return s.status(401).json({error:'Invalid Firebase authentication'});
+  }
+
+  const email=String(decoded.email||'').trim().toLowerCase();
+
+  if(!GMAIL.test(email)){
+    return s.status(403).json({error:'A valid Gmail account is required'});
+  }
+
+  if(decoded.email_verified!==true){
+    return s.status(403).json({error:'Please verify your email first'});
+  }
+
+  const name=String(q.body.name||decoded.name||'').trim().slice(0,60);
+
+  let u=db.prepare('SELECT * FROM users WHERE email=?').get(email);
+
+  if(u){
+    // Preserve existing account ID, vault password and files
+    db.prepare('UPDATE users SET verified=1 WHERE id=?').run(u.id);
+
+    if(name){
+      db.prepare('UPDATE users SET name=? WHERE id=?').run(name,u.id);
+    }
+  }else{
+    // Create a new Firebase-authenticated Private Safe account
+    db.prepare(
+      'INSERT INTO users(email,name,pass,verified) VALUES(?,?,NULL,1)'
+    ).run(email,name);
+  }
+
+  u=db.prepare('SELECT * FROM users WHERE email=?').get(email);
+
+  s.json({
+    token:tok(u.id,'login','12h'),
+    name:u.name,
+    hasVault:!!u.vault
+  });
+}));
 app.get('/me',need('login'),(q,s)=>s.json(db.prepare('SELECT email,name,vault IS NOT NULL AS hasVault FROM users WHERE id=?').get(q.uid)));
 app.patch('/me',need('login'),(q,s)=>{const n=String(q.body.name||'').trim().slice(0,60);if(!n)return s.status(400).json({error:'Name required'});
   db.prepare('UPDATE users SET name=? WHERE id=?').run(n,q.uid);s.json({ok:true})});
