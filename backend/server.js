@@ -14,11 +14,24 @@ if (!FIREBASE_PROJECT_ID || !FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) {
   throw new Error('Firebase Admin credentials are missing');
 }
 
+const privateKey = String(FIREBASE_PRIVATE_KEY || '')
+  .trim()
+  .replace(/^["']|["']$/g, '')
+  .replace(/\\n/g, '\n')
+  .replace(/\r\n/g, '\n');
+
+if (
+  !privateKey.includes('-----BEGIN PRIVATE KEY-----') ||
+  !privateKey.includes('-----END PRIVATE KEY-----')
+) {
+  throw new Error('Firebase private key format is invalid');
+}
+
 admin.initializeApp({
   credential: admin.credential.cert({
     projectId: FIREBASE_PROJECT_ID,
     clientEmail: FIREBASE_CLIENT_EMAIL,
-    privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+    privateKey
   })
 });
 if(!JWT_SECRET||!/^[0-9a-f]{64}$/i.test(FILE_KEY||'')) throw new Error('Set JWT_SECRET and a 64-hex FILE_KEY in .env');
